@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>The Pet Point - Dashboards</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff7ed;color:#1f2937;display:flex;align-items:center;justify-content:center}
+#lock{width:min(380px,92vw);background:#fff;border:1px solid #fed7aa;border-radius:18px;padding:28px 26px;box-shadow:0 10px 30px rgba(234,88,12,.12);text-align:center}
+h1{font-size:18px;margin:6px 0 4px}p{margin:0 0 16px;font-size:13px;color:#6b7280}
+input{width:100%;padding:12px 14px;border:1px solid #d1d5db;border-radius:10px;font-size:15px;outline:none}input:focus{border-color:#ea580c;box-shadow:0 0 0 3px rgba(234,88,12,.15)}
+button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:#ea580c;color:#fff;font-size:15px;font-weight:600;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+#err{min-height:18px;margin-top:10px;font-size:13px;color:#b91c1c}[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+</style></head><body>
+<form id="lock"><h1>Pet Point dashboards</h1><p>Enter your password to open your dashboard.</p>
+<input id="pw" type="password" autocomplete="current-password" placeholder="Password" autofocus><button id="go" type="submit">Open</button><div id="err" role="alert"></div></form>
+<iframe id="view" hidden title="Dashboard"></iframe>
+<script src="config.js"></script>
+<script>
+var PAGE={ceo:'ceo',manager:'mgr',hr:'hr'};
+function say(t){document.getElementById('err').textContent=t;}
+document.getElementById('lock').addEventListener('submit',async function(e){
+  e.preventDefault();var btn=document.getElementById('go'),pw=document.getElementById('pw').value;if(!pw)return;
+  if(!window.PP_API){say('Not set up yet: add the Apps Script URL in config.js.');return;}
+  btn.disabled=true;btn.textContent='Checking…';say('');
+  var slow=setTimeout(function(){say('Reading the live sheets, this can take up to 30 seconds…');},3000);
+  try{
+    var r=await fetch(window.PP_API,{method:'POST',body:JSON.stringify({password:pw})});
+    var j=await r.json();
+    if(!j.ok){say(j.error||'Could not sign in.');return;}
+    var h=await fetch('p/'+PAGE[j.role]+'.html',{cache:'no-store'});
+    if(!h.ok)throw new Error('page file missing');
+    var html=await h.text();
+    var inj='<script>window.__PP='+JSON.stringify(j.pp).replace(/</g,'\\u003c')+'<\/script>';
+    html=html.replace('<!--PPDATA-->',function(){return inj;});
+    var f=document.getElementById('view');f.srcdoc=html;f.hidden=false;document.getElementById('lock').hidden=true;document.title='The Pet Point';
+  }catch(err){say('Could not reach the server. Check your connection and try again.');}
+  finally{clearTimeout(slow);btn.disabled=false;btn.textContent='Open';}
+});
+</script></body></html>
